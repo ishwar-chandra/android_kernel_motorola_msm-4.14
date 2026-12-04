@@ -5067,6 +5067,22 @@ static long binder_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 
 		break;
 	}
+	case BINDER_ENABLE_ONEWAY_SPAM_DETECTION: {
+		u32 enable;
+
+		if (copy_from_user(&enable, ubuf, sizeof(enable))) {
+			ret = -EFAULT;
+			goto err;
+		}
+		(void)enable;
+		/*
+		 * Newer userspace probes this ioctl to turn on oneway-spam
+		 * logging. The 4.14 driver does not implement detection, but
+		 * accepting the request keeps libbinder from logging an
+		 * ioctl failure for every process it starts.
+		 */
+		break;
+	}
 	case BINDER_GET_NODE_DEBUG_INFO: {
 		struct binder_node_debug_info info;
 

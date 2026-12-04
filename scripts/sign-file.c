@@ -144,6 +144,9 @@ static EVP_PKEY *read_private_key(const char *private_key_name)
 	EVP_PKEY *private_key;
 
 	if (!strncmp(private_key_name, "pkcs11:", 7)) {
+#ifdef OPENSSL_NO_ENGINE
+		ERR(1, "PKCS#11 needs the OpenSSL ENGINE API");
+#else
 		ENGINE *e;
 
 		ENGINE_load_builtin_engines();
@@ -159,6 +162,7 @@ static EVP_PKEY *read_private_key(const char *private_key_name)
 			    "Set PKCS#11 PIN");
 		private_key = ENGINE_load_private_key(e, private_key_name,
 						      NULL, NULL);
+#endif
 		ERR(!private_key, "%s", private_key_name);
 	} else {
 		BIO *b;

@@ -963,6 +963,11 @@ static int fts_input_init(struct fts_ts_data *ts_data)
     __set_bit(EV_KEY, input_dev->evbit);
     __set_bit(BTN_TOUCH, input_dev->keybit);
     __set_bit(INPUT_PROP_DIRECT, input_dev->propbit);
+#if FTS_GESTURE_EN
+    /* The double tap is reported as KEY_WAKEUP on this device; input drops a
+     * key that is not in keybit. See fts_gesture_readdata(). */
+    __set_bit(KEY_WAKEUP, input_dev->keybit);
+#endif
 
     if (pdata->have_key) {
         FTS_INFO("set key capabilities");
@@ -1849,6 +1854,17 @@ static int fts_ts_probe_entry(struct fts_ts_data *ts_data)
         FTS_ERROR("create fts workqueue fail");
     }
 
+#if FTS_GESTURE_EN
+    /*
+     * Gesture suspend is gated on should_enable_gesture, and the only writer of
+     * that flag is the Moto "dt-gesture" sensor class (fts_sensor_set_enable).
+     * This tree has neither a Moto gesture service nor a Lineage touch HAL, so
+     * the panel was powered down at every suspend and a double tap could never
+     * be seen (doha #76). Default the gesture on; a userspace consumer can
+     * still disable it by writing 0 to that sensor's enable node.
+     */
+    ts_data->should_enable_gesture = true;
+#endif
     spin_lock_init(&ts_data->irq_lock);
     mutex_init(&ts_data->report_mutex);
     mutex_init(&ts_data->bus_lock);

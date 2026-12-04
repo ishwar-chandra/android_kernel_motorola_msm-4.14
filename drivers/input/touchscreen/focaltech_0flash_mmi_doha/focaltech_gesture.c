@@ -649,9 +649,25 @@ int fts_gesture_readdata(struct fts_ts_data *ts_data, u8 *data)
 
     /* report gesture to OS */
 #if FOCALTECH_DT2W_ENABLE
-	if (detect_doubletap2wake(gesture->coordinate_x[0], gesture->coordinate_y[0]))
-#endif /* FOCALTECH_DT2W_ENABLE */
+	if (detect_doubletap2wake(gesture->coordinate_x[0], gesture->coordinate_y[0])) {
 		fts_gesture_report(input_dev, gesture->gesture_id);
+		/*
+		 * Nothing else consumes this event on doha: focaltech,report_gesture_key
+		 * is not in the device tree, so fts_gesture_report() only feeds the Moto
+		 * sensor class, and no Moto service or touch HAL is installed to read it.
+		 * Send KEY_WAKEUP on the touch device itself - the framework handles that
+		 * key before queueing and turns the screen on.
+		 */
+		if (gesture->gesture_id == GESTURE_DOUBLECLICK) {
+			input_report_key(input_dev, KEY_WAKEUP, 1);
+			input_sync(input_dev);
+			input_report_key(input_dev, KEY_WAKEUP, 0);
+			input_sync(input_dev);
+		}
+	}
+#else
+	fts_gesture_report(input_dev, gesture->gesture_id);
+#endif /* FOCALTECH_DT2W_ENABLE */
 
     return 0;
 }

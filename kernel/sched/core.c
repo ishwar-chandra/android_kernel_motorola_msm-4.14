@@ -7152,9 +7152,12 @@ static int __sched_updown_migrate_handler(struct ctl_table *table, int write,
 		goto unlock_mutex;
 	}
 
-	// Restrict boot process writes on boot time (120s)
-	if (ktime_to_us(ktime_get()) < 120 * USEC_PER_SEC)
-		goto unlock_mutex;
+	/*
+	 * Writes are applied from the first userspace write on. The vendor
+	 * gate used to drop every write in the first 120 s, which silently
+	 * discarded the trinket capacity margins that
+	 * init.qcom.post_boot.legacy.sh writes at sys.boot_completed.
+	 */
 
 	/*
 	 * Cache the old values so that they can be restored

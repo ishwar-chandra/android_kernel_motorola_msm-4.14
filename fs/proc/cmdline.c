@@ -1,12 +1,60 @@
 // SPDX-License-Identifier: GPL-2.0
 #include <linux/fs.h>
 #include <linux/init.h>
+#include <linux/printk.h>
 #include <linux/proc_fs.h>
 #include <linux/seq_file.h>
+#include <asm/setup.h>
+
+#if defined(CONFIG_INITRAMFS_IGNORE_SKIP_FLAG) || \
+    defined(CONFIG_PROC_CMDLINE_APPEND_ANDROID_FORCE_NORMAL_BOOT)
+#define INITRAMFS_STR_FIND "skip_initramf"
+#endif
+
+#ifdef CONFIG_INITRAMFS_IGNORE_SKIP_FLAG
+#define INITRAMFS_STR_REPLACE "want_initramf"
+#define INITRAMFS_STR_LEN (sizeof(INITRAMFS_STR_FIND) - 1)
+#endif
+
+#ifdef CONFIG_PROC_CMDLINE_APPEND_ANDROID_FORCE_NORMAL_BOOT
+#define ANDROID_FORCE_NORMAL_BOOT_STR "androidboot.force_normal_boot=1"
+#endif
+
+static char proc_command_line[COMMAND_LINE_SIZE];
+
+static void proc_command_line_init(void)
+{
+	char *offset_addr;
+
+	strcpy(proc_command_line, saved_command_line);
+
+#ifdef CONFIG_INITRAMFS_IGNORE_SKIP_FLAG
+	offset_addr = strstr(proc_command_line, INITRAMFS_STR_FIND);
+	if (offset_addr)
+		memcpy(offset_addr, INITRAMFS_STR_REPLACE, INITRAMFS_STR_LEN);
+#endif
+
+
+#ifdef CONFIG_PROC_CMDLINE_APPEND_ANDROID_FORCE_NORMAL_BOOT
+	if (strstr(saved_command_line, INITRAMFS_STR_FIND)) {
+		size_t used = strlen(proc_command_line);
+		/* One byte for the space, then the flag including its NUL. */
+		if (used + 1 + sizeof(ANDROID_FORCE_NORMAL_BOOT_STR) <=
+		    sizeof(proc_command_line)) {
+			proc_command_line[used] = ' ';
+			memcpy(proc_command_line + used + 1,
+			       ANDROID_FORCE_NORMAL_BOOT_STR,
+			       sizeof(ANDROID_FORCE_NORMAL_BOOT_STR));
+		} else {
+			pr_warn("proc: cmdline full, not appending force_normal_boot");
+		}
+	}
+#endif
+}
 
 static int cmdline_proc_show(struct seq_file *m, void *v)
 {
-	seq_printf(m, "%s\n", saved_command_line);
+	seq_printf(m, "%s\n", proc_command_line);
 	return 0;
 }
 
@@ -24,6 +72,8 @@ static const struct file_operations cmdline_proc_fops = {
 
 static int __init proc_cmdline_init(void)
 {
+	proc_command_line_init();
+
 	proc_create("cmdline", 0, NULL, &cmdline_proc_fops);
 	return 0;
 }
