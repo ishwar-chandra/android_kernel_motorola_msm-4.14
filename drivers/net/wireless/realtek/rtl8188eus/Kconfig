@@ -1,0 +1,6 @@
+config RTL8188EU
+	tristate "Realtek 8188EUS USB WiFi (aircrack-ng monitor/injection)"
+	depends on USB && CFG80211
+	help
+	  Out-of-tree Realtek RTL8188EUS (e.g. TP-Link TL-WN722N v2/v3) USB
+	  wireless driver with monitor mode and frame injection support.

@@ -1,0 +1,6 @@
+config 88XXAU
+	tristate "Realtek 8812AU/8814AU/8821AU USB WiFi (aircrack-ng monitor/injection)"
+	depends on USB && CFG80211
+	help
+	  Out-of-tree Realtek RTL8812AU/8814AU/8821AU dual-band (2.4/5 GHz) USB
+	  wireless driver with monitor mode and frame injection support.
